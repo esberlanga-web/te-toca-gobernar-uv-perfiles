@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gobierna la UV por 1 minuto</title>
+<style>
+  :root {
+    --uv: #c8102e;
+    --uv2: #9b0e24;
+    --accent: #f5a623;
+    --dark: #1a1a2e;
+    --mid: #16213e;
+    --card: #0f3460;
+    --text: #f0f0f0;
+    --muted: #a0aec0;
+    --green: #48bb78;
+    --radius: 18px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, var(--dark) 0%, var(--mid) 60%, #1a1a3e 100%);
+    min-height: 100vh;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #app {
+    width: 100%;
+    max-width: 520px;
+    min-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .screen { display: none; animation: fadeIn .4s ease; }
+  .screen.active { display: flex; flex-direction: column; gap: 20px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* PROGRESS */
+  .progress-wrap { display: flex; align-items: center; gap: 10px; }
+  .progress-bar {
+    flex: 1; height: 6px; background: rgba(255,255,255,0.12);
+    border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--uv), var(--accent));
+    border-radius: 99px;
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+  .progress-label { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+
+  /* COVER */
+  .cover-logo {
+    font-size: 2.8rem; text-align: center; line-height: 1;
+    background: linear-gradient(135deg, var(--uv), var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cover-title {
+    font-size: clamp(1.6rem, 5vw, 2.2rem);
+    font-weight: 800; text-align: center; line-height: 1.2;
+  }
+  .cover-sub {
+    text-align: center; color: var(--muted); font-size: 1rem; line-height: 1.5;
+  }
+  .pill {
+    display: inline-block; background: rgba(200,16,46,.18);
+    border: 1px solid rgba(200,16,46,.4);
+    color: #f8a0a8; border-radius: 99px;
+    padding: 4px 14px; font-size: .8rem; font-weight: 600;
+    text-align: center; width: fit-content; margin: 0 auto;
+  }
+
+  /* CARDS */
+  .card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: var(--radius);
+    padding: 22px 20px;
+    backdrop-filter: blur(8px);
+  }
+  .question-theme {
+    font-size: .72rem; font-weight: 700; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 8px;
+  }
+  .question-text {
+    font-size: 1.12rem; font-weight: 700; line-height: 1.4;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1.5px solid rgba(255,255,255,0.13);
+    border-radius: 12px;
+    color: var(--text);
+    padding: 14px 16px;
+    font-size: .95rem; font-weight: 500;
+    cursor: pointer; text-align: left;
+    transition: all .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opt-btn:hover, .opt-btn:focus {
+    background: rgba(200,16,46,.22);
+    border-color: rgba(200,16,46,.5);
+    transform: translateY(-1px);
+    outline: none;
+  }
+  .opt-btn:active { transform: scale(.98); }
+  .opt-btn.selected {
+    background: linear-gradient(135deg, rgba(200,16,46,.45), rgba(245,166,35,.2));
+    border-color: var(--accent);
+  }
+
+  /* BUTTONS */
+  .btn {
+    width: 100%; padding: 16px;
+    border-radius: 14px; border: none;
+    font-size: 1.05rem; font-weight: 700;
+    cursor: pointer; transition: all .2s;
+    letter-spacing: .02em;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--uv), var(--uv2));
+    color: #fff; box-shadow: 0 4px 20px rgba(200,16,46,.4);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(200,16,46,.5); }
+  .btn-secondary {
+    background: rgba(255,255,255,0.09);
+    border: 1.5px solid rgba(255,255,255,0.2);
+    color: var(--text);
+  }
+  .btn-accent {
+    background: linear-gradient(135deg, var(--accent), #e8901a);
+    color: #1a1a2e;
+  }
+  .btn:active { transform: scale(.97); }
+
+  /* RESULT */
+  .result-badge {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--uv), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; margin: 0 auto;
+    box-shadow: 0 0 40px rgba(200,16,46,.4);
+  }
+  .result-profile {
+    font-size: .72rem; font-weight: 700; letter-spacing: .15em;
+    text-transform: uppercase; color: var(--accent); text-align: center;
+  }
+  .result-title {
+    font-size: 1.7rem; font-weight: 800; text-align: center; line-height: 1.2;
+  }
+  .result-desc { color: var(--muted); font-size: .95rem; line-height: 1.6; text-align: center; }
+  .result-cta {
+    background: rgba(72,187,120,.1); border: 1px solid rgba(72,187,120,.3);
+    border-radius: 14px; padding: 16px; text-align: center;
+    color: var(--green); font-size: 1rem; font-weight: 600; line-height: 1.5;
+  }
+  .share-box {
+    background: rgba(255,255,255,0.05);
+    border: 1px dashed rgba(255,255,255,0.2);
+    border-radius: 12px; padding: 14px 16px;
+    font-size: .88rem; color: var(--muted); line-height: 1.5;
+    font-style: italic;
+  }
+
+  /* FIRMA */
+  .firma-block {
+    margin-top: 8px;
+    background: rgba(200,16,46,.08);
+    border: 1.5px solid rgba(200,16,46,.25);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .firma-label {
+    font-size: .65rem; font-weight: 800; letter-spacing: .15em;
+    text-transform: uppercase; color: var(--uv); opacity: .8;
+  }
+  .firma-text { font-size: .92rem; line-height: 1.55; color: #e0e0e0; }
+  .firma-disclaimer {
+    font-size: .78rem; color: var(--muted); font-style: italic; line-height: 1.4;
+  }
+  .firma-sep { height: 1px; background: rgba(200,16,46,.2); }
+
+  /* UTILS */
+  .text-center { text-align: center; }
+  .row { display: flex; gap: 10px; }
+  .row .btn { flex: 1; }
+
+  @media (max-width: 380px) {
+    .cover-title { font-size: 1.5rem; }
+    .opt-btn { font-size: .88rem; padding: 12px 14px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- PORTADA -->
+  <div id="s0" class="screen active">
+    <div class="cover-logo">🏛️</div>
+    <h1 class="cover-title">Gobierna la UV<br>por 1 minuto</h1>
+    <p class="cover-sub">Toma 5 decisiones imposibles y descubre por qué votar el 12 de marzo sí va contigo.</p>
+    <span class="pill">⏱ Solo 5 preguntas · 60 segundos</span>
+    <button class="btn btn-primary" onclick="startGame()" aria-label="Empezar el juego">Empezar →</button>
+  </div>
+
+  <!-- PREGUNTAS (se renderizan dinámicamente) -->
+  <div id="s-question" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+      <span class="progress-label" id="prog-label">1 / 5</span>
+    </div>
+    <div class="card">
+      <div class="question-theme" id="q-theme"></div>
+      <p class="question-text" id="q-text"></p>
+    </div>
+    <div class="options" id="q-options"></div>
+    <p style="font-size:.8rem;color:var(--muted);text-align:center;" id="q-hint">Elige una opción para continuar</p>
+  </div>
+
+  <!-- RESULTADO -->
+  <div id="s-result" class="screen">
+    <div class="result-badge" id="res-icon"></div>
+    <p class="result-profile" id="res-profile"></p>
+    <h2 class="result-title" id="res-title"></h2>
+    <p class="result-desc" id="res-desc"></p>
+    <div class="result-cta">
+      🗳️ Dirigir la UV implica decidir sobre cosas que te afectan cada día.<br>
+      <strong>El 12 de marzo, participa. Que no decidan por ti.</strong>
+    </div>
+    <div>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:8px;">📤 Comparte tu resultado:</p>
+      <div class="share-box" id="share-text"></div>
+      <button class="btn btn-accent" style="margin-top:10px;" onclick="copyShare()" id="copy-btn">📋 Copiar para compartir</button>
+    </div>
+    <div class="row">
+      <button class="btn btn-secondary" onclick="restartGame()">🔄 Repetir</button>
+    </div>
+
+    <!-- FIRMA FINAL -->
+    <div class="firma-block" role="complementary" aria-label="Sobre esta herramienta">
+      <span class="firma-label">✍️ Sobre esta herramienta</span>
+      <div class="firma-sep"></div>
+      <p class="firma-text">
+        Esta herramienta está hecha por y para estudiantes de la comunidad UV.
+      </p>
+      <p class="firma-text">
+        Su objetivo es ayudarte a pensar, informarte y participar antes de votar el <strong>12 de marzo</strong>.
+      </p>
+      <p class="firma-text">
+        Úsala, compártela y saca tus propias conclusiones.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATOS ────────────────────────────────────────────────────────────────────
+const questions = [
+  {
+    theme: "💰 Presupuesto",
+    text: "Te toca repartir un presupuesto limitado. ¿Qué blindas primero?",
+    options: [
+      { text: "Becas y ayudas al estudio",          profile: "oportunidades" },
+      { text: "Espacios e infraestructuras",          profile: "campus" },
+      { text: "Bienestar y salud mental",             profile: "bienestar" },
+      { text: "Investigación e innovación",           profile: "pragmatico" }
+    ]
+  },
+  {
+    theme: "🚨 Problema de campus",
+    text: "Estalla una queja generalizada. ¿Qué resuelves primero?",
+    options: [
+      { text: "Horarios y organización académica",   profile: "pragmatico" },
+      { text: "Falta de espacios para estudiar",     profile: "campus" },
+      { text: "Prácticas y conexión laboral",        profile: "oportunidades" },
+      { text: "Atención al estudiante y trámites",   profile: "participacion" }
+    ]
+  },
+  {
+    theme: "🎯 Prioridad de mandato",
+    text: "Solo puedes empujar una gran línea al inicio. ¿Cuál eliges?",
+    options: [
+      { text: "Mejorar la docencia",                 profile: "pragmatico" },
+      { text: "Reforzar bienestar y vida universitaria", profile: "bienestar" },
+      { text: "Impulsar empleabilidad y prácticas",  profile: "oportunidades" },
+      { text: "Aumentar participación y transparencia", profile: "participacion" }
+    ]
+  },
+  {
+    theme: "⚡ Gestión del conflicto",
+    text: "Surge un conflicto serio y la comunidad exige respuesta. ¿Cómo actúas?",
+    options: [
+      { text: "Escucha inmediata y mesa de diálogo", profile: "participacion" },
+      { text: "Comunicado claro y medidas rápidas",  profile: "pragmatico" },
+      { text: "Diagnóstico técnico antes de actuar", profile: "oportunidades" },
+      { text: "Consulta amplia con la comunidad",    profile: "bienestar" }
+    ]
+  },
+  {
+    theme: "🗣️ Escucha al estudiantado",
+    text: "¿Cómo harías que el estudiantado cuente de verdad?",
+    options: [
+      { text: "Encuestas frecuentes y digitales",    profile: "pragmatico" },
+      { text: "Asambleas abiertas en el campus",     profile: "campus" },
+      { text: "Delegación estudiantil reforzada",    profile: "participacion" },
+      { text: "Canales mixtos con seguimiento público", profile: "bienestar" }
+    ]
+  }
+];
+
+// Perfiles: icon, nombre visible, título, descripción
+const profiles = {
+  pragmatico: {
+    icon: "⚙️",
+    name: "Perfil pragmático",
+    title: "Ejecutor/a de soluciones",
+    desc: "Tu lógica es clara: identifica el problema, actúa rápido, mide resultados. Eres de las personas que la institución necesita para que las cosas pasen de verdad. Eficiencia sin perder de vista a las personas."
+  },
+  campus: {
+    icon: "🏛️",
+    name: "Perfil campus y vida universitaria",
+    title: "Constructor/a de comunidad",
+    desc: "Para ti, la universidad es un espacio que debe sentirse como tuyo. Inviertes en el entorno, en los rincones donde se estudia, se descansa y se convive. Construyes universidad desde el día a día."
+  },
+  bienestar: {
+    icon: "💚",
+    name: "Perfil bienestar y cuidado",
+    title: "Guardián/a del bienestar",
+    desc: "Ninguna decisión es neutral si deja a alguien atrás. Tu brújula apunta siempre a las personas: su salud, su equilibrio, su pertenencia. Una universidad que cuida produce mejores resultados para todos."
+  },
+  oportunidades: {
+    icon: "🚀",
+    name: "Perfil oportunidades y futuro",
+    title: "Impulsador/a de futuros",
+    desc: "Piensas en lo que viene después del grado. Prácticas reales, redes, empleabilidad: no como un extra, sino como parte central del proyecto universitario. El presente importa, pero el horizonte también."
+  },
+  participacion: {
+    icon: "🗳️",
+    name: "Perfil participación y comunidad",
+    title: "Activador/a democrático/a",
+    desc: "La legitimidad se construye escuchando. Para ti, gobernar bien significa involucrar, consultar y rendir cuentas. Una universidad participativa es más fuerte, más justa y más difícil de ignorar."
+  }
+};
+
+// ─── ESTADO ───────────────────────────────────────────────────────────────────
+let current = 0;
+let scores = { pragmatico: 0, campus: 0, bienestar: 0, oportunidades: 0, participacion: 0 };
+
+// ─── FUNCIONES ────────────────────────────────────────────────────────────────
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startGame() {
+  current = 0;
+  scores = { pragmatico: 0, campus: 0, bienestar: 0, oportunidades: 0, participacion: 0 };
+  renderQuestion();
+  show('s-question');
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const pct = ((current) / questions.length) * 100;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = (current + 1) + ' / ' + questions.length;
+  document.getElementById('q-theme').textContent = q.theme;
+  document.getElementById('q-text').textContent = q.text;
+  const opts = document.getElementById('q-options');
+  opts.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.textContent = opt.text;
+    btn.setAttribute('aria-label', opt.text);
+    btn.onclick = () => selectOption(opt.profile, btn);
+    opts.appendChild(btn);
+  });
+  document.getElementById('q-hint').textContent = 'Elige una opción para continuar';
+}
+
+function selectOption(profile, btn) {
+  // Feedback visual
+  document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  scores[profile]++;
+  // Pequeño delay para ver la selección
+  setTimeout(() => {
+    current++;
+    if (current < questions.length) {
+      renderQuestion();
+    } else {
+      showResult();
+    }
+  }, 380);
+}
+
+function showResult() {
+  // Calcular perfil ganador
+  let top = Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
+  const p = profiles[top];
+  document.getElementById('res-icon').textContent = p.icon;
+  document.getElementById('res-profile').textContent = p.name;
+  document.getElementById('res-title').textContent = p.title;
+  document.getElementById('res-desc').textContent = p.desc;
+  // Texto para compartir
+  const shareMsg = `He probado 'Gobierna la UV por 1 minuto' y me salió el perfil "${p.title}". Ya tengo claro algo: el 12 de marzo hay que votar. Que no decidan por ti. 🗳️`;
+  document.getElementById('share-text').textContent = shareMsg;
+  document.getElementById('copy-btn').dataset.msg = shareMsg;
+  show('s-result');
+}
+
+function copyShare() {
+  const msg = document.getElementById('copy-btn').dataset.msg;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(msg).then(() => {
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = '✅ ¡Copiado!';
+      setTimeout(() => btn.textContent = '📋 Copiar para compartir', 2200);
+    });
+  } else {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = msg;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    document.getElementById('copy-btn').textContent = '✅ ¡Copiado!';
+    setTimeout(() => document.getElementById('copy-btn').textContent = '📋 Copiar para compartir', 2200);
+  }
+}
+
+function restartGame() {
+  show('s0');
+}
+</script>
+</body>
+</html>
